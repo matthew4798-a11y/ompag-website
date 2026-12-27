@@ -221,12 +221,12 @@ plain.addEventListener('click', () => {
 });
 
 /* Opening scene: the logo's compass around a globe lit by the real position of the sun.
-   Scene 0 is now. Scrolling moves to launch day: 5 pm in New York is 6 am in Manila, then on to 9 am. */
+   Scene 0 is now. Scrolling moves to launch day: 5 pm in Washington is 6 am in Manila, then on to 9 am. */
 const canvas = $('#globe'), ctx = canvas.getContext('2d'), { geoOrthographic, geoPath, graticule, land } = GlobeLib;
 const projection = geoOrthographic().clipAngle(90).precision(.4), path = geoPath(projection, ctx);
 const scenes = $$('.scene'), rad = Math.PI / 180, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
 const near = (from, to) => from + ((to - from) % 360 + 540) % 360 - 180; // shortest way round
-const places = { Manila: [121, 14.6], Singapore: [103.8, 1.35], London: [-.1, 51.5], 'New York': [-74, 40.7], 'Los Angeles': [-118.2, 34] };
+const places = { Manila: [121, 14.6], Singapore: [103.8, 1.35], London: [-.1, 51.5], 'Washington, DC': [-77, 38.9], 'New York': [-74, 40.7], 'Los Angeles': [-118.2, 34] };
 const dusk = Date.UTC(2027, 0, 14, 22), hour = 36e5;
 const views = [null, { lon: 92, lat: -26 }, { lon: -132, lat: -16 }, { lon: 74, lat: -24 }];
 let lon = 175, lat = -14, speed = 0, held = null, seen = true, last = 0, W = 0, H = 0, raf = 0, at = 0;
@@ -293,10 +293,10 @@ function draw() {
   for (let r = 92; r > 75; r -= 1.2) fill(cap(dark, r), 'rgba(7,22,40,.155)');
   // The line between day and night
   ctx.beginPath(); path({ type: 'LineString', coordinates: cap(dark, 90).coordinates[0] }); ctx.strokeStyle = 'rgba(217,178,95,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
-  // The handover: New York to Manila, then the note coming back
+  // The handover: Washington to Manila, then the note coming back
   const gold = (line, width) => { ctx.beginPath(); path(line); ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke(); };
-  if (step === 1) gold(route(places['New York'], places.Manila, 0, Math.max(.001, k)), 3.5);
-  if (step === 2) gold(route(places.Manila, places['New York'], 0, 1), 3.5);
+  if (step === 1) gold(route(places['Washington, DC'], places.Manila, 0, Math.max(.001, k)), 3.5);
+  if (step === 2) gold(route(places.Manila, places['Washington, DC'], 0, 1), 3.5);
   // Gold crescent from the logo. It slips away as the story starts
   if (first) {
     ctx.save(); ctx.globalAlpha = first; ctx.translate(cx, cy); ctx.scale(R, R); ctx.rotate((1 - first) * .5);
@@ -307,7 +307,7 @@ function draw() {
   const centre = xyz([-turn[0], -turn[1]]);
   ctx.font = `600 ${phone ? 14 : 16}px "Source Sans 3",sans-serif`; ctx.textBaseline = 'middle';
   for (const [city, spot] of Object.entries(places)) {
-    const v = xyz(spot), face = v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2], star = city === 'Manila' || city === 'New York';
+    const v = xyz(spot), face = v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2], star = city === 'Manila' || city === 'Washington, DC';
     if (face < .12 || !clockOf[city] || (!star && at > .5)) continue;
     const [x, y] = projection(spot), name = step === 0 && k < .5 ? `${city} ${clockOf[city].format(ms).toLowerCase()}` : city;
     ctx.globalAlpha = Math.min(1, (face - .12) * 5);

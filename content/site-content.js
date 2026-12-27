@@ -23,7 +23,7 @@ window.SITE = {
     { city: "Manila", zone: "Asia/Manila" },
     { city: "Singapore", zone: "Asia/Singapore" },
     { city: "London", zone: "Europe/London" },
-    { city: "New York", zone: "America/New_York" },
+    { city: "Washington, DC", zone: "America/New_York" },
     { city: "Los Angeles", zone: "America/Los_Angeles" },
   ],
 
