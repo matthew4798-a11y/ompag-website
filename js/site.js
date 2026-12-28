@@ -203,158 +203,35 @@ $('#copy').addEventListener('click', async () => {
   catch { getSelection().selectAllChildren($('#preview')); $('#status').textContent = 'Message selected. Press Ctrl+C or Command+C to copy it.'; }
 });
 
-/* The lens: drag it over the bill, or point at a line, to read it in plain English */
-const bill = $('#bill'), lens = $('#lens'), plain = $('#plain');
-const aim = e => {
-  const r = bill.getBoundingClientRect(), pc = (v, max) => Math.max(0, Math.min(100, v / max * 100)) + '%';
-  bill.style.setProperty('--x', pc(e.clientX - r.left, r.width)); bill.style.setProperty('--y', pc(e.clientY - r.top, r.height));
+/* The bill and the lens. It goes through the clauses once by itself, then follows the mouse, or a finger on the lens */
+const reader = $('#reader'), bill = $('#bill'), lens = $('#lens'), plain = $('#plain');
+const now = { x: .5, y: .42 }, goal = { ...now }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let auto = !calm.matches, busy = 0, before = 0;
+const pose = () => { reader.style.setProperty('--x', now.x * bill.clientWidth + 'px'); reader.style.setProperty('--y', now.y * bill.clientHeight + 'px'); };
+function follow(t) {
+  const k = 1 - Math.pow(auto ? .955 : .72, clamp((t - before) / 16.7, 0, 4)); before = t;
+  now.x += (goal.x - now.x) * k; now.y += (goal.y - now.y) * k; pose();
+  busy = Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) > .001 ? requestAnimationFrame(follow) : 0;
+}
+const go = (x, y) => {
+  const edge = Math.min(.5, lens.clientWidth / 2.34 * .92 / bill.clientWidth); goal.x = clamp(x, edge, 1 - edge); goal.y = clamp(y, .2, .92);
+  if (calm.matches) { Object.assign(now, goal); pose(); } else if (!busy) { before = performance.now(); busy = requestAnimationFrame(follow); }
 };
+const aim = e => { const r = bill.getBoundingClientRect(); auto = false; go((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
 bill.addEventListener('pointermove', e => {
-  if (bill.classList.contains('all') || (e.pointerType !== 'mouse' && !lens.hasPointerCapture(e.pointerId))) return;
-  bill.classList.remove('glide'); aim(e);
+  if (!reader.classList.contains('all') && (e.pointerType === 'mouse' || lens.hasPointerCapture(e.pointerId))) aim(e);
 });
-lens.addEventListener('pointerdown', e => { lens.setPointerCapture(e.pointerId); });
+lens.addEventListener('pointerdown', e => { auto = false; lens.setPointerCapture(e.pointerId); });
 plain.addEventListener('click', () => {
-  bill.classList.add('glide');
-  const on = bill.classList.toggle('all');
-  plain.textContent = on ? 'Show the bill again' : 'Show it all in plain English';
+  auto = false;
+  plain.textContent = reader.classList.toggle('all') ? 'Show the bill again' : 'Show it all in plain English';
 });
-
-/* Opening scene: the logo's compass around a globe lit by the real position of the sun.
-   Scene 0 is now. Scrolling moves to launch day: 5 pm in Washington is 6 am in Manila, then on to 9 am. */
-const canvas = $('#globe'), ctx = canvas.getContext('2d'), { geoOrthographic, geoPath, graticule, land } = GlobeLib;
-const projection = geoOrthographic().clipAngle(90).precision(.4), path = geoPath(projection, ctx);
-const scenes = $$('.scene'), rad = Math.PI / 180, mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
-const near = (from, to) => from + ((to - from) % 360 + 540) % 360 - 180; // shortest way round
-const places = { Manila: [121, 14.6], Singapore: [103.8, 1.35], London: [-.1, 51.5], 'Washington, DC': [-77, 38.9], 'New York': [-74, 40.7], 'Los Angeles': [-118.2, 34] };
-const dusk = Date.UTC(2027, 0, 14, 22), hour = 36e5;
-const views = [null, { lon: 92, lat: -26 }, { lon: -132, lat: -16 }, { lon: 74, lat: -24 }];
-let lon = 175, lat = -14, speed = 0, held = null, seen = true, last = 0, W = 0, H = 0, raf = 0, at = 0;
-
-const sunAt = ms => { // where the sun is overhead
-  const day = (ms - Date.UTC(2027, 0, 1)) / 864e5, g = 2 * Math.PI * (day + 10) / 365.24;
-  const eq = 9.87 * Math.sin(4 * Math.PI * (day - 80) / 365) - 7.53 * Math.cos(2 * Math.PI * (day - 80) / 365) - 1.5 * Math.sin(2 * Math.PI * (day - 80) / 365);
-  return [180 - ((ms / 6e4 + eq) / 4) % 360, -23.44 * Math.cos(g)];
-};
-const xyz = ([l, p]) => [Math.cos(p * rad) * Math.cos(l * rad), Math.cos(p * rad) * Math.sin(l * rad), Math.sin(p * rad)];
-const geo = v => [Math.atan2(v[1], v[0]) / rad, Math.asin(Math.max(-1, Math.min(1, v[2]))) / rad];
-const cap = ([l, p], r) => { // circle of r degrees around a point
-  const c = xyz([l, p]), e = [-Math.sin(l * rad), Math.cos(l * rad), 0], n = [-Math.sin(p * rad) * Math.cos(l * rad), -Math.sin(p * rad) * Math.sin(l * rad), Math.cos(p * rad)];
-  const ring = Array.from({ length: 73 }, (_, i) => { const a = -i * 5 * rad; return geo(c.map((v, k) => v * Math.cos(r * rad) + (e[k] * Math.cos(a) + n[k] * Math.sin(a)) * Math.sin(r * rad))); });
-  return { type: 'Polygon', coordinates: [ring] };
-};
-const route = (from, to, a, b) => { // part of the great circle between two cities
-  const p = xyz(from), q = xyz(to), w = Math.acos(p[0] * q[0] + p[1] * q[1] + p[2] * q[2]);
-  return { type: 'LineString', coordinates: Array.from({ length: 41 }, (_, i) => { const k = mix(a, b, i / 40); return geo(p.map((v, n) => (v * Math.sin((1 - k) * w) + q[n] * Math.sin(k * w)) / Math.sin(w))); }) };
-};
-const clockOf = Object.fromEntries((site.clocks || []).flatMap(c => {
-  try { return [[c.city, new Intl.DateTimeFormat('en-US', { timeZone: c.zone, hour: 'numeric', minute: '2-digit' })]]; } catch { return []; }
-}));
-
-function draw() {
-  if (!W) return;
-  const phone = W <= 760, step = Math.min(2, Math.floor(at)), k = ease(at - step), first = Math.max(0, 1 - at * 2.2);
-  const R = phone ? Math.min(W * .43, H * .27) : Math.min(H * .375, W * .225) * mix(1, 1.06, Math.min(1, at));
-  const cx = phone ? W / 2 : W * .755, cy = phone ? mix(H + R * .42, H * .74, Math.min(1, at)) : H * .5;
-  // Which way the globe faces, and what time it is
-  const from = views[step] || { lon, lat }, to = views[step + 1];
-  const turn = [mix(from.lon, near(from.lon, to.lon), k) + (step ? lon - rest : 0), mix(from.lat, to.lat, k)];
-  const ms = step === 0 ? Date.now() : step === 1 ? dusk : dusk + 16 * hour * k;
-  let sun = sunAt(ms);
-  if (step === 0) { const s = sunAt(dusk); sun = [mix(sun[0], near(sun[0], s[0]), k), mix(sun[1], s[1], k)]; }
-  const dark = [sun[0] + 180, -sun[1]];
-
-  ctx.clearRect(0, 0, W, H);
-  const glow = ctx.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.9);
-  glow.addColorStop(0, 'rgba(70,122,170,.42)'); glow.addColorStop(1, 'rgba(70,122,170,0)');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-  // Compass: ring, ticks and star points. It turns with the globe
-  ctx.save(); ctx.translate(cx, cy);
-  ctx.strokeStyle = '#6f8ba8'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(0, 0, R * 1.42, 0, 7); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, R * 1.09, 0, 7); ctx.stroke();
-  ctx.save(); ctx.rotate(turn[0] * rad); ctx.beginPath();
-  for (let i = 0; i < 72; i++) { const a = i * 5 * rad, r = R * (i % 6 ? 1.38 : 1.34); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * R * 1.42, Math.sin(a) * R * 1.42); }
-  ctx.stroke(); ctx.restore();
-  for (let i = 0; i < 8; i++) {
-    const main = i % 2 === 0, tip = R * (main ? 1.33 : 1.2), w = R * (main ? .2 : .1);
-    ctx.save(); ctx.rotate(i * Math.PI / 4);
-    ctx.beginPath(); ctx.moveTo(0, -tip); ctx.lineTo(-w, -R * .8); ctx.lineTo(0, -R * .8); ctx.fillStyle = '#f8f4ea'; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0, -tip); ctx.lineTo(w, -R * .8); ctx.lineTo(0, -R * .8); ctx.closePath(); ctx.fillStyle = '#1d4568'; ctx.fill();
-    ctx.restore();
-  }
-  ctx.restore();
-  // Globe in daylight, then the night laid over it in soft steps
-  projection.scale(R).translate([cx, cy]).rotate(turn);
-  const fill = (shape, style) => { ctx.beginPath(); path(shape); ctx.fillStyle = style; ctx.fill(); };
-  fill({ type: 'Sphere' }, '#3f7ba8');
-  ctx.beginPath(); path(graticule); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1; ctx.stroke();
-  fill(land, '#f3ead2');
-  for (let r = 92; r > 75; r -= 1.2) fill(cap(dark, r), 'rgba(7,22,40,.155)');
-  // The line between day and night
-  ctx.beginPath(); path({ type: 'LineString', coordinates: cap(dark, 90).coordinates[0] }); ctx.strokeStyle = 'rgba(217,178,95,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
-  // The handover: Washington to Manila, then the note coming back
-  const gold = (line, width) => { ctx.beginPath(); path(line); ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke(); };
-  if (step === 1) gold(route(places['Washington, DC'], places.Manila, 0, Math.max(.001, k)), 3.5);
-  if (step === 2) gold(route(places.Manila, places['Washington, DC'], 0, 1), 3.5);
-  // Gold crescent from the logo. It slips away as the story starts
-  if (first) {
-    ctx.save(); ctx.globalAlpha = first; ctx.translate(cx, cy); ctx.scale(R, R); ctx.rotate((1 - first) * .5);
-    ctx.beginPath(); ctx.moveTo(.68, -1.13); ctx.bezierCurveTo(1.02, -.25, .5, 1.02, -1.12, .64); ctx.bezierCurveTo(.36, .82, .86, -.2, .68, -1.13);
-    ctx.fillStyle = '#d9b25f'; ctx.fill(); ctx.restore();
-  }
-  // Cities, with the time there
-  const centre = xyz([-turn[0], -turn[1]]);
-  ctx.font = `600 ${phone ? 14 : 16}px "Source Sans 3",sans-serif`; ctx.textBaseline = 'middle';
-  for (const [city, spot] of Object.entries(places)) {
-    const v = xyz(spot), face = v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2], star = city === 'Manila' || city === 'Washington, DC';
-    if (face < .12 || !clockOf[city] || (!star && at > .5)) continue;
-    const [x, y] = projection(spot), name = step === 0 && k < .5 ? `${city} ${clockOf[city].format(ms).toLowerCase()}` : city;
-    ctx.globalAlpha = Math.min(1, (face - .12) * 5);
-    ctx.beginPath(); ctx.arc(x, y, star ? 6 : 4.5, 0, 7); ctx.fillStyle = '#ffd27a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0a1f36'; ctx.stroke();
-    if (!phone || star) {
-      ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(7,22,40,.85)'; const lx = x + 12 + ctx.measureText(name).width > W - 8 ? x - 12 - ctx.measureText(name).width : x + 12;
-      ctx.strokeText(name, lx, y); ctx.fillStyle = '#fff'; ctx.fillText(name, lx, y);
-    }
-    ctx.globalAlpha = 1;
-  }
-}
-let rest = 0; // where the globe was when the story began, so a drag there springs back
-function frame(t) {
-  raf = 0;
-  const dt = Math.min(50, t - last); last = t;
-  if (!held) {
-    speed *= .95; lon += speed;
-    if (at < 1) { lon += calm.matches ? 0 : dt * .004; lat += (-14 - lat) * .02; rest = lon; } else lon += (rest - lon) * .08;
-  }
-  draw();
-  if (seen && (!calm.matches || held || Math.abs(speed) > .02 || Math.abs(rest - lon) > .1)) raf = requestAnimationFrame(frame);
-}
-const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-function scroll() {
-  const mid = innerHeight / 2 + 38, mids = scenes.map(s => { const r = s.getBoundingClientRect(); return r.top + r.height / 2; });
-  let i = mids.findIndex(m => m > mid); if (i < 0) i = mids.length;
-  at = i === 0 ? 0 : i === mids.length ? mids.length - 1 : i - 1 + (mid - mids[i - 1]) / (mids[i] - mids[i - 1]);
-  // Hold each scene for a moment before moving on
-  const s = Math.floor(at), f = Math.max(0, Math.min(1, (at - s - .15) / .7)); at = calm.matches ? Math.round(at) : s + f;
-  const show = Math.round(at); scenes.forEach((x, n) => x.classList.toggle('on', n === show));
-  $('.hint').classList.toggle('off', at > .1);
-  if (seen) wake();
-}
-addEventListener('scroll', scroll, { passive: true });
-const sizer = new ResizeObserver(() => {
-  const dpr = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight;
-  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); scroll(); draw();
-}); sizer.observe(canvas);
-const watcher = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }); watcher.observe(canvas);
-canvas.addEventListener('pointerdown', e => { held = [e.clientX, e.clientY]; speed = 0; canvas.setPointerCapture(e.pointerId); wake(); });
-canvas.addEventListener('pointermove', e => {
-  if (!held) return;
-  const k = 75 / Math.max(120, Math.min(H * .375, W * .4)); speed = (e.clientX - held[0]) * k;
-  lon += speed; lat = Math.max(-60, Math.min(60, lat - (e.clientY - held[1]) * k)); held = [e.clientX, e.clientY];
-});
-for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { held = null; });
-canvas.addEventListener('keydown', e => {
-  const d = { ArrowLeft: -3, ArrowRight: 3 }[e.key]; if (d) { e.preventDefault(); speed = d; wake(); }
-});
+new ResizeObserver(pose).observe(bill);
+// One read through, clause by clause, starting when the bill comes into view
+const row = i => { const p = $$('.law p')[i]; return (p.offsetTop + p.offsetHeight / 2) / bill.clientHeight; };
+new IntersectionObserver(([e], me) => {
+  if (!e.isIntersecting) return;
+  me.disconnect();
+  [[.36, 1], [.66, 2], [.4, 3], [.6, 4], [.55, 3]].forEach(([x, i], n) => setTimeout(() => { if (auto) go(x, row(i)); }, 900 + n * 2600));
+}, { threshold: .35 }).observe(bill);
 }
