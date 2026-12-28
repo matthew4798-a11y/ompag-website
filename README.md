@@ -1,4 +1,4 @@
-# Orient Meridian website
+# Orient Mondial website
 
 A plain website: no build step and nothing to install. Open `index.html` in a browser to see it.
 

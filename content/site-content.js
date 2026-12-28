@@ -34,14 +34,14 @@ window.SITE = {
       price: "$1,500",
       per: "for 30 days",
       about: "Your own PIO at half price, so you can see the work before you commit to a retainer.",
-      includes: ["Your PIO for the full working shift", "Up to two issues", "Flash alerts and end-of-day notes", "One full Meridian Brief", "Paid upfront, with no obligation to continue"],
+      includes: ["Your PIO for the full working shift", "Up to two issues", "Flash alerts and end-of-day notes", "One full Mondial Brief", "Paid upfront, with no obligation to continue"],
     },
     {
       name: "Dedicated PIO",
       price: "$3,000",
       per: "a month",
       about: "A full-time policy officer on your team, without the full-time hire.",
-      includes: ["Your PIO for the full working shift, in your time zone", "Call or message them anytime in those hours", "Works only for you, and joins your meetings, channels and tools like your own staff", "Flash alerts, end-of-day notes and a weekly digest", "Two full Meridian Briefs a month", "A monthly Horizon look-ahead", "Senior review of every Brief"],
+      includes: ["Your PIO for the full working shift, in your time zone", "Call or message them anytime in those hours", "Works only for you, and joins your meetings, channels and tools like your own staff", "Flash alerts, end-of-day notes and a weekly digest", "Two full Mondial Briefs a month", "A monthly Horizon look-ahead", "Senior review of every Brief"],
       best: true,
     },
     {
@@ -49,7 +49,7 @@ window.SITE = {
       price: "$4,500",
       per: "a month",
       about: "Your PIO with a team behind them, day and night.",
-      includes: ["Everything in Dedicated PIO", "Overnight monitoring and a morning note", "A full Meridian Brief every week", "Reports in your own branding, ready for your clients", "An impact study or stakeholder map every month", "A monthly strategy call with our Chief Research Officer", "A briefed backup, so cover continues when your PIO is away"],
+      includes: ["Everything in Dedicated PIO", "Overnight monitoring and a morning note", "A full Mondial Brief every week", "Reports in your own branding, ready for your clients", "An impact study or stakeholder map every month", "A monthly strategy call with our Chief Research Officer", "A briefed backup, so cover continues when your PIO is away"],
     },
   ],
 

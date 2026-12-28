@@ -174,7 +174,7 @@ function message() {
   const f = new FormData(form), val = k => (f.get(k) || '').trim(), need = f.getAll('need');
   const intro = [val('who') && `We are ${val('who')}.`, need.length && `We need help with: ${need.join(', ')}.`].filter(Boolean).join('\n');
   return [
-    'Hello Orient Meridian,',
+    'Hello Orient Mondial,',
     'I would like to book a 30-minute call.',
     intro,
     val('plan') && `Plan we have in mind: ${val('plan')}.`,

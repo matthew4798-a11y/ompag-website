@@ -62,7 +62,7 @@ function brief(x, y, w) { // the finished Brief, x and y at its top left
   ctx.save(); ctx.translate(x, y);
   ctx.save(); ctx.shadowColor = 'rgba(14,42,71,.28)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, w * 1.36); ctx.restore();
   ctx.fillStyle = '#0e2a47'; ctx.fillRect(0, 0, w, 15 * u); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#fff'; ctx.font = `600 ${6.6 * u}px ${serif}`; ctx.fillText('Meridian Brief', 9 * u, 9.8 * u);
+  ctx.fillStyle = '#fff'; ctx.font = `600 ${6.6 * u}px ${serif}`; ctx.fillText('Mondial Brief', 9 * u, 9.8 * u);
   ctx.fillStyle = '#0e2a47'; ctx.font = `700 ${7.6 * u}px ${serif}`; ctx.fillText('A proposed rule and', 9 * u, 28 * u); ctx.fillText('what it means for you', 9 * u, 37 * u);
   const head = (t, py) => { ctx.fillStyle = '#7a5712'; ctx.font = `650 ${5 * u}px ${sans}`; ctx.fillText(t, 9 * u, py * u); };
   head('Bottom line', 50); rule(9, 54, 82); rule(9, 59, 76); rule(9, 64, 50);
