@@ -321,6 +321,7 @@ footer details{max-width:62ch}footer summary{justify-content:flex-start;gap:12px
 .price{margin:14px 0 12px;color:var(--soft)}.price b{display:block;font:700 clamp(38px,4vw,50px)/1.1 var(--serif);color:var(--navy)}
 #plans ul{margin:20px 0 28px}#plans ul li{padding:10px 0;border-top:1px solid #cbd5df;line-height:1.4}
 #plans .btn{margin-top:auto;align-self:flex-start}
+.price span{display:block;font:600 24px/1.25 var(--serif)}.pricing .lede{margin-top:16px;font-size:20px}
 #plans>.best{background:var(--navy);color:var(--on-navy)}.best h3,#plans .best .price b{color:#fff}.best .price{color:var(--gold-light)}
 #plans .best ul li{border-color:#34526f}#plans .best .btn{background:var(--gold-light);color:var(--deep)}#plans .best .btn:hover{background:#fff}
 .pricing .note{margin-top:22px}

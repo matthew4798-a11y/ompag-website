@@ -27,8 +27,8 @@ $('#client-list').innerHTML = clients.map(c => `<li>${c.logo ? `<img src="${esc(
 const plans = site.pricing || [];
 $('#pricing').hidden = $('#plan-field').hidden = !plans.length;
 $('nav a[href="#pricing"]').hidden = !plans.length;
-$('#plans').innerHTML = plans.map((p, i) => `<li${p.best ? ' class="best"' : ''}><h3>${esc(p.name)}</h3><p class="price"><b>${esc(p.price)}</b> ${esc(p.per)}</p><p>${esc(p.about)}</p><ul>${(p.includes || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><a class="btn" href="#contact" data-plan="${i}">Ask about this plan</a></li>`).join('');
-$('#plan-chips').innerHTML = [{ name: 'Not sure yet' }, ...plans].map((p, i) => `<label><input type="radio" name="plan" id="plan${i}" value="${i ? esc(`${p.name}, ${p.price} ${p.per}`) : ''}"${i ? '' : ' checked'}><span>${esc(p.name)}</span></label>`).join('');
+$('#plans').innerHTML = plans.map((p, i) => `<li${p.best ? ' class="best"' : ''}><h3>${esc(p.name)}</h3><p class="price">${p.price ? `<b>${esc(p.price)}</b> ${esc(p.per)}` : '<span>Priced to fit your team</span>'}</p><p>${esc(p.about)}</p><ul>${(p.includes || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul><a class="btn" href="#contact" data-plan="${i}">${p.price ? 'Ask about this plan' : 'Get a quote'}</a></li>`).join('');
+$('#plan-chips').innerHTML = [{ name: 'Not sure yet' }, ...plans].map((p, i) => `<label><input type="radio" name="plan" id="plan${i}" value="${i ? esc(p.price ? `${p.name}, ${p.price} ${p.per}` : p.name) : ''}"${i ? '' : ' checked'}><span>${esc(p.name)}</span></label>`).join('');
 
 /* World clocks: gold means it is 9 to 5 on a weekday in that city */
 const clocks = (site.clocks || []).flatMap(c => {

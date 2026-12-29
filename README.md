@@ -13,7 +13,7 @@ Almost everything that changes lives in **`content/site-content.js`**.
 | Add a LinkedIn link | Paste the profile address into `linkedin` |
 | Add a client | Follow the example under `clients`. The section appears with the first one |
 | Add a booking link | Paste it into `bookingLink` |
-| Change prices or plans | Edit the blocks under `pricing` |
+| Change prices or plans | Edit the blocks under `pricing`. Leave `price` as `""` to show "Priced to fit your team" and a "Get a quote" button |
 | Change the clocks | Edit the cities under `clocks` |
 | Change the contact email | Edit `email` |
 
