@@ -15,7 +15,7 @@ window.SITE = {
   bookingLink: "",
 
   // The launch line on the first screen disappears by itself on this date (year-month-day)
-  launchDate: "2027-01-14",
+  launchDate: "2027-01-05",
 
   // CLOCKS on the first page. Daylight saving is handled for you.
   // Zone names are listed at https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
